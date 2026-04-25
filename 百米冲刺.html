@@ -58,12 +58,56 @@
         }
 
         .game-title {
-            font-size: 56px;
+            font-size: 52px;
             font-weight: bold;
             color: #FFD700;
-            text-shadow: 0 0 20px #FFD700, 0 0 40px #FF8C00;
-            margin-bottom: 10px;
-            animation: pulse 2s ease-in-out infinite;
+            text-shadow: 
+                0 0 10px #FFD700,
+                0 0 20px #FFD700,
+                0 0 30px #FF8C00,
+                0 0 40px #FF8C00,
+                2px 2px 4px rgba(0, 0, 0, 0.5);
+            margin-bottom: 8px;
+            animation: titleGlow 2s ease-in-out infinite;
+            letter-spacing: 8px;
+            position: relative;
+            padding: 10px 30px;
+        }
+
+        .game-title::before {
+            content: '🏃';
+            position: absolute;
+            left: -50px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 40px;
+            animation: runIcon 0.5s ease-in-out infinite alternate;
+        }
+
+        .game-title::after {
+            content: '🏃';
+            position: absolute;
+            right: -50px;
+            top: 50%;
+            transform: translateY(-50%) scaleX(-1);
+            font-size: 40px;
+            animation: runIcon 0.5s ease-in-out infinite alternate-reverse;
+        }
+
+        @keyframes titleGlow {
+            0%, 100% { 
+                transform: scale(1);
+                filter: brightness(1);
+            }
+            50% { 
+                transform: scale(1.03);
+                filter: brightness(1.2);
+            }
+        }
+
+        @keyframes runIcon {
+            0% { transform: translateY(-50%) translateX(-5px); }
+            100% { transform: translateY(-50%) translateX(5px); }
         }
 
         .game-subtitle {
@@ -84,64 +128,212 @@
         }
 
         .section-title {
-            font-size: 24px;
+            font-size: 26px;
             color: #fff;
-            margin-bottom: 15px;
+            margin-bottom: 20px;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+            position: relative;
+            display: inline-block;
+        }
+
+        .section-title::after {
+            content: '';
+            position: absolute;
+            bottom: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60px;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, #FFD700, transparent);
+            border-radius: 2px;
         }
 
         .character-grid {
             display: flex;
-            gap: 20px;
+            gap: 25px;
             justify-content: center;
+            flex-wrap: wrap;
         }
 
         .character-card {
-            width: 120px;
-            height: 180px;
-            border-radius: 15px;
+            width: 160px;
+            height: 240px;
+            border-radius: 20px;
             cursor: pointer;
-            transition: all 0.3s ease;
-            border: 3px solid transparent;
-            background: rgba(255, 255, 255, 0.1);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            background: linear-gradient(145deg, rgba(40, 40, 80, 0.9), rgba(20, 20, 50, 0.95));
             display: flex;
             flex-direction: column;
             align-items: center;
-            justify-content: center;
-            padding: 10px;
+            justify-content: flex-start;
+            padding: 15px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 
+                0 10px 30px rgba(0, 0, 0, 0.4),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        }
+
+        .character-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(
+                45deg,
+                transparent,
+                rgba(255, 255, 255, 0.05),
+                transparent
+            );
+            transform: rotate(45deg);
+            transition: all 0.5s;
+        }
+
+        .character-card:hover::before {
+            animation: shimmer 1.5s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-100%) rotate(45deg); }
+            100% { transform: translateX(100%) rotate(45deg); }
         }
 
         .character-card:hover {
-            transform: translateY(-10px);
-            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-15px) scale(1.03);
+            box-shadow: 
+                0 20px 50px rgba(0, 0, 0, 0.5),
+                0 0 40px rgba(255, 215, 0, 0.2);
+            border-color: rgba(255, 215, 0, 0.3);
         }
 
         .character-card.selected {
             border-color: #FFD700;
-            box-shadow: 0 0 30px rgba(255, 215, 0, 0.6);
-            background: rgba(255, 215, 0, 0.2);
+            box-shadow: 
+                0 0 40px rgba(255, 215, 0, 0.5),
+                0 20px 50px rgba(0, 0, 0, 0.5),
+                inset 0 0 20px rgba(255, 215, 0, 0.1);
+            background: linear-gradient(145deg, rgba(50, 45, 20, 0.95), rgba(30, 25, 10, 0.98));
+        }
+
+        .character-card.selected::after {
+            content: '✓ 已选择';
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: linear-gradient(135deg, #FFD700, #FFA500);
+            color: #000;
+            font-size: 10px;
+            font-weight: bold;
+            padding: 4px 10px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(255, 215, 0, 0.5);
         }
 
         .character-preview {
-            width: 80px;
-            height: 100px;
-            margin-bottom: 10px;
-            border-radius: 10px;
-            background: rgba(0, 0, 0, 0.3);
+            width: 100px;
+            height: 120px;
+            margin-bottom: 12px;
+            border-radius: 15px;
+            background: linear-gradient(180deg, rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.6));
             display: flex;
             align-items: center;
             justify-content: center;
+            position: relative;
+            box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.5);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .character-preview::before {
+            content: '';
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60px;
+            height: 4px;
+            background: radial-gradient(ellipse, rgba(0, 0, 0, 0.3), transparent);
+            border-radius: 50%;
         }
 
         .character-name {
-            font-size: 14px;
+            font-size: 16px;
             color: #fff;
             font-weight: bold;
+            margin-bottom: 8px;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+            letter-spacing: 2px;
         }
 
         .character-stats {
-            font-size: 11px;
-            color: #aaa;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
             margin-top: 5px;
+        }
+
+        .stat-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 5px 8px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #aaa;
+            font-weight: bold;
+            min-width: 40px;
+        }
+
+        .stat-stars {
+            display: flex;
+            gap: 3px;
+        }
+
+        /* 星星样式 */
+        .star {
+            font-size: 14px;
+            position: relative;
+            display: inline-block;
+            transition: all 0.3s ease;
+        }
+
+        .star.filled {
+            color: #FFD700;
+            text-shadow: 
+                0 0 5px #FFD700,
+                0 0 10px #FFA500,
+                0 0 15px #FF8C00;
+            animation: starGlow 2s ease-in-out infinite;
+        }
+
+        .star.empty {
+            color: #444;
+            text-shadow: none;
+        }
+
+        .star.half {
+            background: linear-gradient(90deg, #FFD700 50%, #444 50%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        @keyframes starGlow {
+            0%, 100% { 
+                filter: brightness(1);
+                transform: scale(1);
+            }
+            50% { 
+                filter: brightness(1.3);
+                transform: scale(1.1);
+            }
         }
 
         /* 跑道选择 */
@@ -627,31 +819,115 @@
                 <div class="character-grid">
                     <div class="character-card selected" data-character="0">
                         <div class="character-preview">
-                            <canvas id="char0" width="60" height="80"></canvas>
+                            <canvas id="char0" width="70" height="100"></canvas>
                         </div>
                         <div class="character-name">闪电侠</div>
-                        <div class="character-stats">速度:★★★☆☆ 耐力:★★☆☆☆</div>
+                        <div class="character-stats">
+                            <div class="stat-row">
+                                <span class="stat-label">速度</span>
+                                <span class="stat-stars">
+                                    <span class="star filled">★</span>
+                                    <span class="star filled">★</span>
+                                    <span class="star filled">★</span>
+                                    <span class="star empty">★</span>
+                                    <span class="star empty">★</span>
+                                </span>
+                            </div>
+                            <div class="stat-row">
+                                <span class="stat-label">耐力</span>
+                                <span class="stat-stars">
+                                    <span class="star filled">★</span>
+                                    <span class="star filled">★</span>
+                                    <span class="star empty">★</span>
+                                    <span class="star empty">★</span>
+                                    <span class="star empty">★</span>
+                                </span>
+                            </div>
+                        </div>
                     </div>
                     <div class="character-card" data-character="1">
                         <div class="character-preview">
-                            <canvas id="char1" width="60" height="80"></canvas>
+                            <canvas id="char1" width="70" height="100"></canvas>
                         </div>
                         <div class="character-name">疾风</div>
-                        <div class="character-stats">速度:★★☆☆☆ 耐力:★★★☆☆</div>
+                        <div class="character-stats">
+                            <div class="stat-row">
+                                <span class="stat-label">速度</span>
+                                <span class="stat-stars">
+                                    <span class="star filled">★</span>
+                                    <span class="star filled">★</span>
+                                    <span class="star empty">★</span>
+                                    <span class="star empty">★</span>
+                                    <span class="star empty">★</span>
+                                </span>
+                            </div>
+                            <div class="stat-row">
+                                <span class="stat-label">耐力</span>
+                                <span class="stat-stars">
+                                    <span class="star filled">★</span>
+                                    <span class="star filled">★</span>
+                                    <span class="star filled">★</span>
+                                    <span class="star empty">★</span>
+                                    <span class="star empty">★</span>
+                                </span>
+                            </div>
+                        </div>
                     </div>
                     <div class="character-card" data-character="2">
                         <div class="character-preview">
-                            <canvas id="char2" width="60" height="80"></canvas>
+                            <canvas id="char2" width="70" height="100"></canvas>
                         </div>
                         <div class="character-name">飞毛腿</div>
-                        <div class="character-stats">速度:★★★★☆ 耐力:★☆☆☆☆</div>
+                        <div class="character-stats">
+                            <div class="stat-row">
+                                <span class="stat-label">速度</span>
+                                <span class="stat-stars">
+                                    <span class="star filled">★</span>
+                                    <span class="star filled">★</span>
+                                    <span class="star filled">★</span>
+                                    <span class="star filled">★</span>
+                                    <span class="star empty">★</span>
+                                </span>
+                            </div>
+                            <div class="stat-row">
+                                <span class="stat-label">耐力</span>
+                                <span class="stat-stars">
+                                    <span class="star filled">★</span>
+                                    <span class="star empty">★</span>
+                                    <span class="star empty">★</span>
+                                    <span class="star empty">★</span>
+                                    <span class="star empty">★</span>
+                                </span>
+                            </div>
+                        </div>
                     </div>
                     <div class="character-card" data-character="3">
                         <div class="character-preview">
-                            <canvas id="char3" width="60" height="80"></canvas>
+                            <canvas id="char3" width="70" height="100"></canvas>
                         </div>
                         <div class="character-name">耐力王</div>
-                        <div class="character-stats">速度:★★☆☆☆ 耐力:★★★★☆</div>
+                        <div class="character-stats">
+                            <div class="stat-row">
+                                <span class="stat-label">速度</span>
+                                <span class="stat-stars">
+                                    <span class="star filled">★</span>
+                                    <span class="star filled">★</span>
+                                    <span class="star empty">★</span>
+                                    <span class="star empty">★</span>
+                                    <span class="star empty">★</span>
+                                </span>
+                            </div>
+                            <div class="stat-row">
+                                <span class="stat-label">耐力</span>
+                                <span class="stat-stars">
+                                    <span class="star filled">★</span>
+                                    <span class="star filled">★</span>
+                                    <span class="star filled">★</span>
+                                    <span class="star filled">★</span>
+                                    <span class="star empty">★</span>
+                                </span>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -931,41 +1207,206 @@
             }
             
             previewCharacters() {
-                // 在角色预览画布上绘制简单的角色
                 for (let i = 0; i < 4; i++) {
                     const canvas = document.getElementById(`char${i}`);
                     const ctx = canvas.getContext('2d');
                     const char = this.characters[i];
                     
-                    // 身体
-                    ctx.fillStyle = char.color;
+                    const centerX = 35;
+                    const centerY = 50;
+                    
+                    // 阴影
+                    ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
                     ctx.beginPath();
-                    ctx.ellipse(30, 50, 15, 25, 0, 0, Math.PI * 2);
+                    ctx.ellipse(centerX, 95, 20, 6, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // 腿部
+                    ctx.strokeStyle = char.color;
+                    ctx.lineWidth = 5;
+                    ctx.lineCap = 'round';
+                    
+                    // 左腿 (弯曲)
+                    ctx.beginPath();
+                    ctx.moveTo(centerX - 8, centerY + 18);
+                    ctx.quadraticCurveTo(centerX - 15, centerY + 35, centerX - 12, centerY + 42);
+                    ctx.stroke();
+                    
+                    // 右腿 (伸直)
+                    ctx.beginPath();
+                    ctx.moveTo(centerX + 8, centerY + 18);
+                    ctx.quadraticCurveTo(centerX + 5, centerY + 35, centerX + 10, centerY + 42);
+                    ctx.stroke();
+                    
+                    // 鞋子
+                    ctx.fillStyle = '#333';
+                    ctx.beginPath();
+                    ctx.ellipse(centerX - 12, centerY + 44, 8, 4, -0.2, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.beginPath();
+                    ctx.ellipse(centerX + 10, centerY + 44, 8, 4, 0.2, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // 身体主体
+                    const bodyGradient = ctx.createLinearGradient(centerX - 15, centerY - 20, centerX + 15, centerY + 20);
+                    bodyGradient.addColorStop(0, char.color);
+                    bodyGradient.addColorStop(0.5, this.lightenColor(char.color, 20));
+                    bodyGradient.addColorStop(1, this.darkenColor(char.color, 20));
+                    
+                    ctx.fillStyle = bodyGradient;
+                    ctx.beginPath();
+                    ctx.ellipse(centerX, centerY, 14, 22, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // 身体高光
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+                    ctx.beginPath();
+                    ctx.ellipse(centerX - 5, centerY - 10, 5, 8, -0.3, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // 手臂
+                    ctx.strokeStyle = char.color;
+                    ctx.lineWidth = 4;
+                    
+                    // 左臂 (前摆)
+                    ctx.beginPath();
+                    ctx.moveTo(centerX - 14, centerY - 8);
+                    ctx.quadraticCurveTo(centerX - 22, centerY + 5, centerX - 18, centerY + 12);
+                    ctx.stroke();
+                    
+                    // 右臂 (后摆)
+                    ctx.beginPath();
+                    ctx.moveTo(centerX + 14, centerY - 8);
+                    ctx.quadraticCurveTo(centerX + 22, centerY - 5, centerX + 18, centerY + 5);
+                    ctx.stroke();
+                    
+                    // 手部
+                    ctx.fillStyle = '#FFE4C4';
+                    ctx.beginPath();
+                    ctx.arc(centerX - 18, centerY + 14, 4, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.beginPath();
+                    ctx.arc(centerX + 18, centerY + 7, 4, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // 脖子
+                    ctx.fillStyle = '#FFE4C4';
+                    ctx.beginPath();
+                    ctx.ellipse(centerX, centerY - 25, 5, 6, 0, 0, Math.PI * 2);
                     ctx.fill();
                     
                     // 头部
+                    const headGradient = ctx.createRadialGradient(centerX - 3, centerY - 38, 2, centerX, centerY - 35, 14);
+                    headGradient.addColorStop(0, '#FFE4C4');
+                    headGradient.addColorStop(1, '#E8C4A0');
+                    
+                    ctx.fillStyle = headGradient;
+                    ctx.beginPath();
+                    ctx.arc(centerX, centerY - 35, 13, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // 面部轮廓
                     ctx.fillStyle = '#FFE4C4';
                     ctx.beginPath();
-                    ctx.arc(30, 20, 12, 0, Math.PI * 2);
+                    ctx.ellipse(centerX, centerY - 32, 12, 10, 0, 0, Math.PI * 2);
                     ctx.fill();
                     
                     // 眼睛
-                    ctx.fillStyle = '#000';
+                    ctx.fillStyle = '#FFF';
                     ctx.beginPath();
-                    ctx.arc(26, 18, 2, 0, Math.PI * 2);
-                    ctx.arc(34, 18, 2, 0, Math.PI * 2);
+                    ctx.ellipse(centerX - 5, centerY - 36, 4, 3, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.beginPath();
+                    ctx.ellipse(centerX + 5, centerY - 36, 4, 3, 0, 0, Math.PI * 2);
                     ctx.fill();
                     
-                    // 腿
-                    ctx.strokeStyle = char.color;
-                    ctx.lineWidth = 4;
+                    // 瞳孔
+                    ctx.fillStyle = '#2C1810';
                     ctx.beginPath();
-                    ctx.moveTo(25, 70);
-                    ctx.lineTo(20, 80);
-                    ctx.moveTo(35, 70);
-                    ctx.lineTo(40, 80);
+                    ctx.arc(centerX - 5, centerY - 36, 2, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.beginPath();
+                    ctx.arc(centerX + 5, centerY - 36, 2, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // 眼睛高光
+                    ctx.fillStyle = '#FFF';
+                    ctx.beginPath();
+                    ctx.arc(centerX - 4, centerY - 37, 1, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.beginPath();
+                    ctx.arc(centerX + 6, centerY - 37, 1, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // 眉毛
+                    ctx.strokeStyle = '#2C1810';
+                    ctx.lineWidth = 1.5;
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    ctx.moveTo(centerX - 9, centerY - 42);
+                    ctx.quadraticCurveTo(centerX - 5, centerY - 44, centerX - 2, centerY - 42);
                     ctx.stroke();
+                    ctx.beginPath();
+                    ctx.moveTo(centerX + 2, centerY - 42);
+                    ctx.quadraticCurveTo(centerX + 5, centerY - 44, centerX + 9, centerY - 42);
+                    ctx.stroke();
+                    
+                    // 嘴巴 (微笑)
+                    ctx.strokeStyle = '#C44';
+                    ctx.lineWidth = 1.5;
+                    ctx.beginPath();
+                    ctx.arc(centerX, centerY - 30, 4, 0.2, Math.PI - 0.2);
+                    ctx.stroke();
+                    
+                    // 头发
+                    ctx.fillStyle = '#2C1810';
+                    ctx.beginPath();
+                    ctx.moveTo(centerX - 13, centerY - 35);
+                    ctx.quadraticCurveTo(centerX - 15, centerY - 48, centerX - 8, centerY - 50);
+                    ctx.quadraticCurveTo(centerX, centerY - 52, centerX + 8, centerY - 50);
+                    ctx.quadraticCurveTo(centerX + 15, centerY - 48, centerX + 13, centerY - 35);
+                    ctx.quadraticCurveTo(centerX, centerY - 40, centerX - 13, centerY - 35);
+                    ctx.fill();
+                    
+                    // 刘海
+                    ctx.beginPath();
+                    ctx.moveTo(centerX - 10, centerY - 42);
+                    ctx.quadraticCurveTo(centerX - 5, centerY - 45, centerX, centerY - 42);
+                    ctx.quadraticCurveTo(centerX + 5, centerY - 45, centerX + 10, centerY - 42);
+                    ctx.quadraticCurveTo(centerX + 5, centerY - 38, centerX, centerY - 40);
+                    ctx.quadraticCurveTo(centerX - 5, centerY - 38, centerX - 10, centerY - 42);
+                    ctx.fill();
+                    
+                    // 号码布
+                    ctx.fillStyle = '#FFF';
+                    ctx.fillRect(centerX - 8, centerY - 8, 16, 14);
+                    ctx.strokeStyle = '#333';
+                    ctx.lineWidth = 1;
+                    ctx.strokeRect(centerX - 8, centerY - 8, 16, 14);
+                    
+                    ctx.fillStyle = '#000';
+                    ctx.font = 'bold 10px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(`${i + 1}`, centerX, centerY + 2);
                 }
+            }
+            
+            lightenColor(color, percent) {
+                const num = parseInt(color.replace('#', ''), 16);
+                const amt = Math.round(2.55 * percent);
+                const R = Math.min(255, (num >> 16) + amt);
+                const G = Math.min(255, ((num >> 8) & 0x00FF) + amt);
+                const B = Math.min(255, (num & 0x0000FF) + amt);
+                return '#' + (0x1000000 + R * 0x10000 + G * 0x100 + B).toString(16).slice(1);
+            }
+            
+            darkenColor(color, percent) {
+                const num = parseInt(color.replace('#', ''), 16);
+                const amt = Math.round(2.55 * percent);
+                const R = Math.max(0, (num >> 16) - amt);
+                const G = Math.max(0, ((num >> 8) & 0x00FF) - amt);
+                const B = Math.max(0, (num & 0x0000FF) - amt);
+                return '#' + (0x1000000 + R * 0x10000 + G * 0x100 + B).toString(16).slice(1);
             }
             
             startGame() {
