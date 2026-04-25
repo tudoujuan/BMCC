@@ -156,8 +156,8 @@
         }
 
         .character-card {
-            width: 160px;
-            height: 240px;
+            width: 180px;
+            height: 260px;
             border-radius: 20px;
             cursor: pointer;
             transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
@@ -279,43 +279,51 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 5px 8px;
-            background: rgba(0, 0, 0, 0.3);
-            border-radius: 8px;
+            padding: 6px 10px;
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 10px;
+            min-height: 28px;
         }
 
         .stat-label {
-            font-size: 12px;
-            color: #aaa;
+            font-size: 13px;
+            color: #ccc;
             font-weight: bold;
-            min-width: 40px;
+            min-width: 45px;
         }
 
         .stat-stars {
             display: flex;
-            gap: 3px;
+            gap: 4px;
+            padding: 0 2px;
         }
 
         /* 星星样式 */
         .star {
-            font-size: 14px;
+            font-size: 16px;
             position: relative;
             display: inline-block;
             transition: all 0.3s ease;
+            width: 20px;
+            height: 20px;
+            line-height: 20px;
+            text-align: center;
         }
 
         .star.filled {
             color: #FFD700;
             text-shadow: 
-                0 0 5px #FFD700,
-                0 0 10px #FFA500,
-                0 0 15px #FF8C00;
+                0 0 6px #FFD700,
+                0 0 12px #FFA500,
+                0 0 18px #FF8C00,
+                2px 2px 4px rgba(0, 0, 0, 0.5);
             animation: starGlow 2s ease-in-out infinite;
         }
 
         .star.empty {
-            color: #444;
+            color: #555;
             text-shadow: none;
+            opacity: 0.6;
         }
 
         .star.half {
@@ -406,10 +414,51 @@
             transform: translateY(0);
         }
 
+        /* 游戏主标题 */
+        .game-header {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 55;
+            pointer-events: none;
+            text-align: center;
+        }
+
+        .game-header-title {
+            font-size: 28px;
+            font-weight: bold;
+            color: #FFD700;
+            text-shadow: 
+                0 0 10px #FFD700,
+                0 0 20px #FF8C00,
+                2px 2px 4px rgba(0, 0, 0, 0.5);
+            letter-spacing: 4px;
+            animation: headerGlow 2s ease-in-out infinite;
+        }
+
+        @keyframes headerGlow {
+            0%, 100% { 
+                filter: brightness(1);
+                text-shadow: 
+                    0 0 10px #FFD700,
+                    0 0 20px #FF8C00,
+                    2px 2px 4px rgba(0, 0, 0, 0.5);
+            }
+            50% { 
+                filter: brightness(1.2);
+                text-shadow: 
+                    0 0 15px #FFD700,
+                    0 0 30px #FF8C00,
+                    0 0 40px #FFA500,
+                    2px 2px 4px rgba(0, 0, 0, 0.5);
+            }
+        }
+
         /* 游戏UI */
         .game-ui {
             position: absolute;
-            top: 0;
+            top: 50px;
             left: 0;
             width: 100%;
             padding: 15px 30px;
@@ -964,6 +1013,11 @@
             </div>
         </div>
         
+        <!-- 游戏主标题 -->
+        <div id="gameHeader" class="game-header" style="display: none;">
+            <div class="game-header-title">百米冲刺</div>
+        </div>
+        
         <!-- 游戏UI -->
         <div id="gameUI" class="game-ui" style="display: none;">
             <div class="stats-panel">
@@ -1414,6 +1468,7 @@
                 document.getElementById('menuOverlay').classList.add('hidden');
                 document.getElementById('resultOverlay').classList.add('hidden');
                 document.getElementById('gameUI').style.display = 'flex';
+                document.getElementById('gameHeader').style.display = 'block';
                 document.getElementById('clickHint').classList.remove('hidden');
                 
                 // 重置游戏状态
@@ -1820,6 +1875,7 @@
                 clearTimeout(this.countdownTimer);
                 
                 document.getElementById('gameUI').style.display = 'none';
+                document.getElementById('gameHeader').style.display = 'none';
                 document.getElementById('resultOverlay').classList.add('hidden');
                 document.getElementById('countdownOverlay').classList.add('hidden');
                 document.getElementById('clickHint').classList.add('hidden');
