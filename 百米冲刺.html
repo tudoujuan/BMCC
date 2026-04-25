@@ -1,0 +1,2225 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>百米冲刺 - 快速点击竞速游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', 'Arial', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            overflow: hidden;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 1000px;
+            height: 650px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+            background: #1a1a2e;
+        }
+
+        #gameCanvas {
+            display: block;
+            background: linear-gradient(to bottom, #87CEEB 0%, #E0F6FF 100%);
+        }
+
+        /* 开始菜单 */
+        .menu-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+
+        .menu-overlay.hidden {
+            display: none;
+        }
+
+        .game-title {
+            font-size: 52px;
+            font-weight: bold;
+            color: #FFD700;
+            text-shadow: 
+                0 0 10px #FFD700,
+                0 0 20px #FFD700,
+                0 0 30px #FF8C00,
+                0 0 40px #FF8C00,
+                2px 2px 4px rgba(0, 0, 0, 0.5);
+            margin-bottom: 8px;
+            animation: titleGlow 2s ease-in-out infinite;
+            letter-spacing: 8px;
+            position: relative;
+            padding: 10px 30px;
+        }
+
+        .game-title::before {
+            content: '🏃';
+            position: absolute;
+            left: -50px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 40px;
+            animation: runIcon 0.5s ease-in-out infinite alternate;
+        }
+
+        .game-title::after {
+            content: '🏃';
+            position: absolute;
+            right: -50px;
+            top: 50%;
+            transform: translateY(-50%) scaleX(-1);
+            font-size: 40px;
+            animation: runIcon 0.5s ease-in-out infinite alternate-reverse;
+        }
+
+        @keyframes titleGlow {
+            0%, 100% { 
+                transform: scale(1);
+                filter: brightness(1);
+            }
+            50% { 
+                transform: scale(1.03);
+                filter: brightness(1.2);
+            }
+        }
+
+        @keyframes runIcon {
+            0% { transform: translateY(-50%) translateX(-5px); }
+            100% { transform: translateY(-50%) translateX(5px); }
+        }
+
+        .game-subtitle {
+            font-size: 20px;
+            color: #00BFFF;
+            margin-bottom: 40px;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        /* 角色选择 */
+        .selection-section {
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .section-title {
+            font-size: 26px;
+            color: #fff;
+            margin-bottom: 20px;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+            position: relative;
+            display: inline-block;
+        }
+
+        .section-title::after {
+            content: '';
+            position: absolute;
+            bottom: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60px;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, #FFD700, transparent);
+            border-radius: 2px;
+        }
+
+        .character-grid {
+            display: flex;
+            gap: 25px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .character-card {
+            width: 160px;
+            height: 240px;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            background: linear-gradient(145deg, rgba(40, 40, 80, 0.9), rgba(20, 20, 50, 0.95));
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 15px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 
+                0 10px 30px rgba(0, 0, 0, 0.4),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        }
+
+        .character-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(
+                45deg,
+                transparent,
+                rgba(255, 255, 255, 0.05),
+                transparent
+            );
+            transform: rotate(45deg);
+            transition: all 0.5s;
+        }
+
+        .character-card:hover::before {
+            animation: shimmer 1.5s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-100%) rotate(45deg); }
+            100% { transform: translateX(100%) rotate(45deg); }
+        }
+
+        .character-card:hover {
+            transform: translateY(-15px) scale(1.03);
+            box-shadow: 
+                0 20px 50px rgba(0, 0, 0, 0.5),
+                0 0 40px rgba(255, 215, 0, 0.2);
+            border-color: rgba(255, 215, 0, 0.3);
+        }
+
+        .character-card.selected {
+            border-color: #FFD700;
+            box-shadow: 
+                0 0 40px rgba(255, 215, 0, 0.5),
+                0 20px 50px rgba(0, 0, 0, 0.5),
+                inset 0 0 20px rgba(255, 215, 0, 0.1);
+            background: linear-gradient(145deg, rgba(50, 45, 20, 0.95), rgba(30, 25, 10, 0.98));
+        }
+
+        .character-card.selected::after {
+            content: '✓ 已选择';
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: linear-gradient(135deg, #FFD700, #FFA500);
+            color: #000;
+            font-size: 10px;
+            font-weight: bold;
+            padding: 4px 10px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(255, 215, 0, 0.5);
+        }
+
+        .character-preview {
+            width: 100px;
+            height: 120px;
+            margin-bottom: 12px;
+            border-radius: 15px;
+            background: linear-gradient(180deg, rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.6));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.5);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .character-preview::before {
+            content: '';
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60px;
+            height: 4px;
+            background: radial-gradient(ellipse, rgba(0, 0, 0, 0.3), transparent);
+            border-radius: 50%;
+        }
+
+        .character-name {
+            font-size: 16px;
+            color: #fff;
+            font-weight: bold;
+            margin-bottom: 8px;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+            letter-spacing: 2px;
+        }
+
+        .character-stats {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-top: 5px;
+        }
+
+        .stat-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 5px 8px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #aaa;
+            font-weight: bold;
+            min-width: 40px;
+        }
+
+        .stat-stars {
+            display: flex;
+            gap: 3px;
+        }
+
+        /* 星星样式 */
+        .star {
+            font-size: 14px;
+            position: relative;
+            display: inline-block;
+            transition: all 0.3s ease;
+        }
+
+        .star.filled {
+            color: #FFD700;
+            text-shadow: 
+                0 0 5px #FFD700,
+                0 0 10px #FFA500,
+                0 0 15px #FF8C00;
+            animation: starGlow 2s ease-in-out infinite;
+        }
+
+        .star.empty {
+            color: #444;
+            text-shadow: none;
+        }
+
+        .star.half {
+            background: linear-gradient(90deg, #FFD700 50%, #444 50%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        @keyframes starGlow {
+            0%, 100% { 
+                filter: brightness(1);
+                transform: scale(1);
+            }
+            50% { 
+                filter: brightness(1.3);
+                transform: scale(1.1);
+            }
+        }
+
+        /* 跑道选择 */
+        .lane-grid {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        .lane-card {
+            width: 80px;
+            height: 80px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 3px solid transparent;
+            background: rgba(255, 255, 255, 0.1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .lane-card:hover {
+            transform: scale(1.1);
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .lane-card.selected {
+            border-color: #FFD700;
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+            background: rgba(255, 215, 0, 0.2);
+        }
+
+        .lane-number {
+            font-size: 28px;
+            font-weight: bold;
+            color: #fff;
+        }
+
+        .lane-label {
+            font-size: 12px;
+            color: #aaa;
+            margin-top: 5px;
+        }
+
+        /* 按钮样式 */
+        .game-btn {
+            padding: 18px 60px;
+            font-size: 24px;
+            font-weight: bold;
+            color: #fff;
+            background: linear-gradient(135deg, #FF6B6B, #FF8E53);
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 30px rgba(255, 107, 107, 0.4);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-top: 20px;
+        }
+
+        .game-btn:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(255, 107, 107, 0.6);
+        }
+
+        .game-btn:active {
+            transform: translateY(0);
+        }
+
+        /* 游戏UI */
+        .game-ui {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            pointer-events: none;
+            z-index: 50;
+        }
+
+        .stats-panel {
+            background: rgba(0, 0, 0, 0.7);
+            border-radius: 15px;
+            padding: 15px 25px;
+            color: #fff;
+        }
+
+        .stat-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .stat-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            color: #aaa;
+            margin-right: 10px;
+            min-width: 60px;
+        }
+
+        .stat-value {
+            font-size: 20px;
+            font-weight: bold;
+            color: #FFD700;
+        }
+
+        /* 耐力条 */
+        .stamina-container {
+            width: 200px;
+            height: 25px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 15px;
+            overflow: hidden;
+            border: 2px solid #444;
+        }
+
+        .stamina-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #00FF88, #00CC66);
+            border-radius: 15px;
+            transition: width 0.1s ease;
+            box-shadow: 0 0 10px #00FF88;
+        }
+
+        .stamina-bar.low {
+            background: linear-gradient(90deg, #FF4444, #CC0000);
+            box-shadow: 0 0 10px #FF4444;
+            animation: staminaPulse 0.5s ease-in-out infinite;
+        }
+
+        @keyframes staminaPulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        /* 排名面板 */
+        .ranking-panel {
+            background: rgba(0, 0, 0, 0.7);
+            border-radius: 15px;
+            padding: 15px 20px;
+            min-width: 180px;
+        }
+
+        .ranking-title {
+            font-size: 16px;
+            color: #FFD700;
+            font-weight: bold;
+            margin-bottom: 10px;
+            text-align: center;
+            border-bottom: 1px solid #444;
+            padding-bottom: 8px;
+        }
+
+        .ranking-list {
+            list-style: none;
+        }
+
+        .ranking-item {
+            display: flex;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .ranking-item:last-child {
+            border-bottom: none;
+        }
+
+        .rank-position {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 14px;
+            margin-right: 10px;
+        }
+
+        .rank-1 {
+            background: linear-gradient(135deg, #FFD700, #FFA500);
+            color: #000;
+        }
+
+        .rank-2 {
+            background: linear-gradient(135deg, #C0C0C0, #A8A8A8);
+            color: #000;
+        }
+
+        .rank-3 {
+            background: linear-gradient(135deg, #CD7F32, #B87333);
+            color: #fff;
+        }
+
+        .rank-other {
+            background: rgba(255, 255, 255, 0.2);
+            color: #fff;
+        }
+
+        .runner-name {
+            flex: 1;
+            color: #fff;
+            font-size: 13px;
+        }
+
+        .runner-name.player {
+            color: #00FF88;
+            font-weight: bold;
+        }
+
+        .runner-distance {
+            color: #FFD700;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        /* 倒计时覆盖层 */
+        .countdown-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 80;
+        }
+
+        .countdown-overlay.hidden {
+            display: none;
+        }
+
+        .countdown-text {
+            font-size: 120px;
+            font-weight: bold;
+            color: #FFD700;
+            text-shadow: 0 0 30px #FFD700, 0 0 60px #FF8C00;
+            animation: countdownPulse 1s ease-in-out;
+        }
+
+        @keyframes countdownPulse {
+            0% { transform: scale(0.5); opacity: 0; }
+            50% { transform: scale(1.2); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .countdown-label {
+            font-size: 36px;
+            color: #fff;
+            margin-top: 20px;
+        }
+
+        /* 反应时间显示 */
+        .reaction-time {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 48px;
+            font-weight: bold;
+            color: #00FF88;
+            text-shadow: 0 0 20px #00FF88;
+            z-index: 90;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .reaction-time.show {
+            opacity: 1;
+        }
+
+        /* 结果界面 */
+        .result-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+
+        .result-overlay.hidden {
+            display: none;
+        }
+
+        .result-title {
+            font-size: 48px;
+            font-weight: bold;
+            color: #FFD700;
+            margin-bottom: 30px;
+        }
+
+        .result-stats {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 30px 50px;
+            margin-bottom: 30px;
+        }
+
+        .result-stat {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .result-stat:last-child {
+            border-bottom: none;
+        }
+
+        .result-stat-label {
+            font-size: 20px;
+            color: #aaa;
+            margin-right: 40px;
+        }
+
+        .result-stat-value {
+            font-size: 28px;
+            font-weight: bold;
+            color: #FFD700;
+        }
+
+        .result-buttons {
+            display: flex;
+            gap: 20px;
+        }
+
+        .result-btn {
+            padding: 15px 40px;
+            font-size: 18px;
+            font-weight: bold;
+            color: #fff;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .restart-btn {
+            background: linear-gradient(135deg, #FF6B6B, #FF8E53);
+        }
+
+        .menu-btn {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+        }
+
+        .result-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        /* 点击提示 */
+        .click-hint {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px 30px;
+            border-radius: 30px;
+            color: #fff;
+            font-size: 16px;
+            z-index: 50;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .click-hint.hidden {
+            display: none;
+        }
+
+        .key-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .key-box {
+            width: 50px;
+            height: 50px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 18px;
+            transition: all 0.1s ease;
+        }
+
+        .key-left {
+            background: linear-gradient(135deg, #FF6B6B, #FF8E53);
+            color: #fff;
+        }
+
+        .key-right {
+            background: linear-gradient(135deg, #4ECDC4, #44A08D);
+            color: #fff;
+        }
+
+        .key-box.active {
+            transform: scale(0.9);
+            box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.4);
+        }
+
+        .alternate-arrow {
+            font-size: 24px;
+            color: #FFD700;
+        }
+
+        /* 抢跑警告 */
+        .false-start {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 64px;
+            font-weight: bold;
+            color: #FF4444;
+            text-shadow: 0 0 30px #FF4444;
+            z-index: 90;
+            display: none;
+            animation: shake 0.5s ease-in-out;
+        }
+
+        .false-start.show {
+            display: block;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translate(-50%, -50%); }
+            25% { transform: translate(-52%, -50%); }
+            75% { transform: translate(-48%, -50%); }
+        }
+
+        /* 操作说明 */
+        .instructions {
+            color: #aaa;
+            font-size: 14px;
+            margin-top: 30px;
+            text-align: center;
+            line-height: 1.8;
+        }
+
+        .instructions .highlight {
+            color: #FFD700;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="1000" height="650"></canvas>
+        
+        <!-- 开始菜单 -->
+        <div id="menuOverlay" class="menu-overlay">
+            <h1 class="game-title">百米冲刺</h1>
+            <p class="game-subtitle">快速点击竞速游戏</p>
+            
+            <!-- 角色选择 -->
+            <div class="selection-section">
+                <h2 class="section-title">选择角色</h2>
+                <div class="character-grid">
+                    <div class="character-card selected" data-character="0">
+                        <div class="character-preview">
+                            <canvas id="char0" width="70" height="100"></canvas>
+                        </div>
+                        <div class="character-name">闪电侠</div>
+                        <div class="character-stats">
+                            <div class="stat-row">
+                                <span class="stat-label">速度</span>
+                                <span class="stat-stars">
+                                    <span class="star filled">★</span>
+                                    <span class="star filled">★</span>
+                                    <span class="star filled">★</span>
+                                    <span class="star empty">★</span>
+                                    <span class="star empty">★</span>
+                                </span>
+                            </div>
+                            <div class="stat-row">
+                                <span class="stat-label">耐力</span>
+                                <span class="stat-stars">
+                                    <span class="star filled">★</span>
+                                    <span class="star filled">★</span>
+                                    <span class="star empty">★</span>
+                                    <span class="star empty">★</span>
+                                    <span class="star empty">★</span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="character-card" data-character="1">
+                        <div class="character-preview">
+                            <canvas id="char1" width="70" height="100"></canvas>
+                        </div>
+                        <div class="character-name">疾风</div>
+                        <div class="character-stats">
+                            <div class="stat-row">
+                                <span class="stat-label">速度</span>
+                                <span class="stat-stars">
+                                    <span class="star filled">★</span>
+                                    <span class="star filled">★</span>
+                                    <span class="star empty">★</span>
+                                    <span class="star empty">★</span>
+                                    <span class="star empty">★</span>
+                                </span>
+                            </div>
+                            <div class="stat-row">
+                                <span class="stat-label">耐力</span>
+                                <span class="stat-stars">
+                                    <span class="star filled">★</span>
+                                    <span class="star filled">★</span>
+                                    <span class="star filled">★</span>
+                                    <span class="star empty">★</span>
+                                    <span class="star empty">★</span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="character-card" data-character="2">
+                        <div class="character-preview">
+                            <canvas id="char2" width="70" height="100"></canvas>
+                        </div>
+                        <div class="character-name">飞毛腿</div>
+                        <div class="character-stats">
+                            <div class="stat-row">
+                                <span class="stat-label">速度</span>
+                                <span class="stat-stars">
+                                    <span class="star filled">★</span>
+                                    <span class="star filled">★</span>
+                                    <span class="star filled">★</span>
+                                    <span class="star filled">★</span>
+                                    <span class="star empty">★</span>
+                                </span>
+                            </div>
+                            <div class="stat-row">
+                                <span class="stat-label">耐力</span>
+                                <span class="stat-stars">
+                                    <span class="star filled">★</span>
+                                    <span class="star empty">★</span>
+                                    <span class="star empty">★</span>
+                                    <span class="star empty">★</span>
+                                    <span class="star empty">★</span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="character-card" data-character="3">
+                        <div class="character-preview">
+                            <canvas id="char3" width="70" height="100"></canvas>
+                        </div>
+                        <div class="character-name">耐力王</div>
+                        <div class="character-stats">
+                            <div class="stat-row">
+                                <span class="stat-label">速度</span>
+                                <span class="stat-stars">
+                                    <span class="star filled">★</span>
+                                    <span class="star filled">★</span>
+                                    <span class="star empty">★</span>
+                                    <span class="star empty">★</span>
+                                    <span class="star empty">★</span>
+                                </span>
+                            </div>
+                            <div class="stat-row">
+                                <span class="stat-label">耐力</span>
+                                <span class="stat-stars">
+                                    <span class="star filled">★</span>
+                                    <span class="star filled">★</span>
+                                    <span class="star filled">★</span>
+                                    <span class="star filled">★</span>
+                                    <span class="star empty">★</span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 跑道选择 -->
+            <div class="selection-section">
+                <h2 class="section-title">选择跑道</h2>
+                <div class="lane-grid">
+                    <div class="lane-card selected" data-lane="0">
+                        <div class="lane-number">1</div>
+                        <div class="lane-label">外道</div>
+                    </div>
+                    <div class="lane-card" data-lane="1">
+                        <div class="lane-number">2</div>
+                        <div class="lane-label">内道</div>
+                    </div>
+                    <div class="lane-card" data-lane="2">
+                        <div class="lane-number">3</div>
+                        <div class="lane-label">内道</div>
+                    </div>
+                    <div class="lane-card" data-lane="3">
+                        <div class="lane-number">4</div>
+                        <div class="lane-label">外道</div>
+                    </div>
+                </div>
+            </div>
+            
+            <button id="startBtn" class="game-btn">开始比赛</button>
+            
+            <div class="instructions">
+                <p><span class="highlight">操作方式：</span>快速交替点击鼠标<span class="highlight">左键</span>和<span class="highlight">右键</span></p>
+                <p><span class="highlight">注意：</span>注意<span class="highlight">耐力条</span>，过度疲劳会减速！</p>
+                <p><span class="highlight">警告：</span>听到<span class="highlight">发令枪</span>后才能开始，否则判为抢跑！</p>
+            </div>
+        </div>
+        
+        <!-- 游戏UI -->
+        <div id="gameUI" class="game-ui" style="display: none;">
+            <div class="stats-panel">
+                <div class="stat-item">
+                    <span class="stat-label">时间</span>
+                    <span class="stat-value" id="timerDisplay">0.00s</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">距离</span>
+                    <span class="stat-value" id="distanceDisplay">0.0m</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">反应</span>
+                    <span class="stat-value" id="reactionDisplay">--</span>
+                </div>
+                <div class="stat-item" style="flex-direction: column; align-items: flex-start;">
+                    <span class="stat-label" style="margin-bottom: 5px;">耐力</span>
+                    <div class="stamina-container">
+                        <div id="staminaBar" class="stamina-bar" style="width: 100%;"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="ranking-panel">
+                <div class="ranking-title">实时排名</div>
+                <ul id="rankingList" class="ranking-list">
+                    <!-- 动态生成 -->
+                </ul>
+            </div>
+        </div>
+        
+        <!-- 倒计时 -->
+        <div id="countdownOverlay" class="countdown-overlay hidden">
+            <div id="countdownText" class="countdown-text">3</div>
+            <div id="countdownLabel" class="countdown-label">准备...</div>
+        </div>
+        
+        <!-- 抢跑警告 -->
+        <div id="falseStart" class="false-start">抢跑!</div>
+        
+        <!-- 反应时间显示 -->
+        <div id="reactionTime" class="reaction-time"></div>
+        
+        <!-- 点击提示 -->
+        <div id="clickHint" class="click-hint hidden">
+            <div class="key-indicator">
+                <div id="leftKey" class="key-box key-left">左键</div>
+            </div>
+            <span class="alternate-arrow">⇄</span>
+            <div class="key-indicator">
+                <div id="rightKey" class="key-box key-right">右键</div>
+            </div>
+        </div>
+        
+        <!-- 结果界面 -->
+        <div id="resultOverlay" class="result-overlay hidden">
+            <h1 id="resultTitle" class="result-title">比赛结束!</h1>
+            <div class="result-stats">
+                <div class="result-stat">
+                    <span class="result-stat-label">最终成绩</span>
+                    <span id="finalTime" class="result-stat-value">0.00s</span>
+                </div>
+                <div class="result-stat">
+                    <span class="result-stat-label">反应时间</span>
+                    <span id="finalReaction" class="result-stat-value">0.00s</span>
+                </div>
+                <div class="result-stat">
+                    <span class="result-stat-label">平均速度</span>
+                    <span id="finalSpeed" class="result-stat-value">0.00 m/s</span>
+                </div>
+                <div class="result-stat">
+                    <span class="result-stat-label">最终排名</span>
+                    <span id="finalRank" class="result-stat-value">第1名</span>
+                </div>
+            </div>
+            <div class="result-buttons">
+                <button id="restartBtn" class="result-btn restart-btn">再来一局</button>
+                <button id="menuBtn" class="result-btn menu-btn">返回菜单</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 游戏核心类
+        class SprintGame {
+            constructor() {
+                this.canvas = document.getElementById('gameCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.width = this.canvas.width;
+                this.height = this.canvas.height;
+                
+                // 游戏状态
+                this.gameState = 'menu'; // menu, countdown, starting, running, finished
+                this.selectedCharacter = 0;
+                this.selectedLane = 0;
+                
+                // 游戏配置
+                this.trackLength = 100; // 100米
+                this.pixelsPerMeter = 8; // 每米8像素
+                this.totalTrackWidth = this.trackLength * this.pixelsPerMeter;
+                
+                // 跑道配置
+                this.laneCount = 4;
+                this.laneHeight = 80;
+                this.lanesY = [];
+                this.trackStartY = 150;
+                this.trackEndY = this.trackStartY + this.laneCount * this.laneHeight;
+                
+                // 角色配置
+                this.characters = [
+                    { name: '闪电侠', color: '#FF6B6B', speedBonus: 1.2, staminaDecay: 1.5, staminaRecovery: 0.8 },
+                    { name: '疾风', color: '#4ECDC4', speedBonus: 1.0, staminaDecay: 1.0, staminaRecovery: 1.2 },
+                    { name: '飞毛腿', color: '#FFD93D', speedBonus: 1.4, staminaDecay: 2.0, staminaRecovery: 0.6 },
+                    { name: '耐力王', color: '#9B59B6', speedBonus: 0.9, staminaDecay: 0.7, staminaRecovery: 1.5 }
+                ];
+                
+                // 玩家
+                this.player = null;
+                this.aiRunners = [];
+                this.allRunners = [];
+                
+                // 计时
+                this.gameStartTime = 0;
+                this.reactionStartTime = 0;
+                this.reactionTime = 0;
+                this.hasReaction = false;
+                
+                // 点击控制
+                this.lastClickButton = -1; // -1: 无, 0: 左键, 2: 右键
+                this.clickCount = 0;
+                this.lastClickTime = 0;
+                this.clickFrequency = 0; // 点击频率 (每秒)
+                
+                // 耐力系统
+                this.stamina = 100;
+                this.maxStamina = 100;
+                this.staminaThreshold = 30; // 低于此值减速
+                
+                // 倒计时
+                this.countdownValue = 3;
+                this.countdownTimer = null;
+                
+                // 动画
+                this.animationFrame = null;
+                this.lastFrameTime = 0;
+                
+                // 背景元素
+                this.clouds = [];
+                this.trees = [];
+                this.flags = [];
+                
+                this.init();
+            }
+            
+            init() {
+                this.initLanes();
+                this.initBackground();
+                this.initEventListeners();
+                this.previewCharacters();
+                this.renderMenu();
+            }
+            
+            initLanes() {
+                for (let i = 0; i < this.laneCount; i++) {
+                    this.lanesY.push(this.trackStartY + i * this.laneHeight + this.laneHeight / 2);
+                }
+            }
+            
+            initBackground() {
+                // 云朵
+                for (let i = 0; i < 8; i++) {
+                    this.clouds.push({
+                        x: Math.random() * this.width,
+                        y: 30 + Math.random() * 80,
+                        size: 30 + Math.random() * 40,
+                        speed: 0.2 + Math.random() * 0.3
+                    });
+                }
+                
+                // 树木
+                for (let i = 0; i < 12; i++) {
+                    this.trees.push({
+                        x: 50 + i * 80 + Math.random() * 30,
+                        y: this.trackStartY - 20,
+                        height: 60 + Math.random() * 40,
+                        width: 30 + Math.random() * 20
+                    });
+                }
+                
+                // 终点旗帜
+                for (let i = 0; i < this.laneCount; i++) {
+                    this.flags.push({
+                        lane: i,
+                        waveOffset: Math.random() * Math.PI * 2
+                    });
+                }
+            }
+            
+            initEventListeners() {
+                // 角色选择
+                document.querySelectorAll('.character-card').forEach(card => {
+                    card.addEventListener('click', () => {
+                        document.querySelectorAll('.character-card').forEach(c => c.classList.remove('selected'));
+                        card.classList.add('selected');
+                        this.selectedCharacter = parseInt(card.dataset.character);
+                    });
+                });
+                
+                // 跑道选择
+                document.querySelectorAll('.lane-card').forEach(card => {
+                    card.addEventListener('click', () => {
+                        document.querySelectorAll('.lane-card').forEach(c => c.classList.remove('selected'));
+                        card.classList.add('selected');
+                        this.selectedLane = parseInt(card.dataset.lane);
+                    });
+                });
+                
+                // 开始按钮
+                document.getElementById('startBtn').addEventListener('click', () => {
+                    this.startGame();
+                });
+                
+                // 重新开始和返回菜单
+                document.getElementById('restartBtn').addEventListener('click', () => {
+                    this.startGame();
+                });
+                
+                document.getElementById('menuBtn').addEventListener('click', () => {
+                    this.returnToMenu();
+                });
+                
+                // 鼠标点击
+                this.canvas.addEventListener('mousedown', (e) => {
+                    this.handleClick(e.button);
+                });
+                
+                // 右键菜单阻止
+                this.canvas.addEventListener('contextmenu', (e) => {
+                    e.preventDefault();
+                });
+            }
+            
+            previewCharacters() {
+                for (let i = 0; i < 4; i++) {
+                    const canvas = document.getElementById(`char${i}`);
+                    const ctx = canvas.getContext('2d');
+                    const char = this.characters[i];
+                    
+                    const centerX = 35;
+                    const centerY = 50;
+                    
+                    // 阴影
+                    ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+                    ctx.beginPath();
+                    ctx.ellipse(centerX, 95, 20, 6, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // 腿部
+                    ctx.strokeStyle = char.color;
+                    ctx.lineWidth = 5;
+                    ctx.lineCap = 'round';
+                    
+                    // 左腿 (弯曲)
+                    ctx.beginPath();
+                    ctx.moveTo(centerX - 8, centerY + 18);
+                    ctx.quadraticCurveTo(centerX - 15, centerY + 35, centerX - 12, centerY + 42);
+                    ctx.stroke();
+                    
+                    // 右腿 (伸直)
+                    ctx.beginPath();
+                    ctx.moveTo(centerX + 8, centerY + 18);
+                    ctx.quadraticCurveTo(centerX + 5, centerY + 35, centerX + 10, centerY + 42);
+                    ctx.stroke();
+                    
+                    // 鞋子
+                    ctx.fillStyle = '#333';
+                    ctx.beginPath();
+                    ctx.ellipse(centerX - 12, centerY + 44, 8, 4, -0.2, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.beginPath();
+                    ctx.ellipse(centerX + 10, centerY + 44, 8, 4, 0.2, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // 身体主体
+                    const bodyGradient = ctx.createLinearGradient(centerX - 15, centerY - 20, centerX + 15, centerY + 20);
+                    bodyGradient.addColorStop(0, char.color);
+                    bodyGradient.addColorStop(0.5, this.lightenColor(char.color, 20));
+                    bodyGradient.addColorStop(1, this.darkenColor(char.color, 20));
+                    
+                    ctx.fillStyle = bodyGradient;
+                    ctx.beginPath();
+                    ctx.ellipse(centerX, centerY, 14, 22, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // 身体高光
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+                    ctx.beginPath();
+                    ctx.ellipse(centerX - 5, centerY - 10, 5, 8, -0.3, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // 手臂
+                    ctx.strokeStyle = char.color;
+                    ctx.lineWidth = 4;
+                    
+                    // 左臂 (前摆)
+                    ctx.beginPath();
+                    ctx.moveTo(centerX - 14, centerY - 8);
+                    ctx.quadraticCurveTo(centerX - 22, centerY + 5, centerX - 18, centerY + 12);
+                    ctx.stroke();
+                    
+                    // 右臂 (后摆)
+                    ctx.beginPath();
+                    ctx.moveTo(centerX + 14, centerY - 8);
+                    ctx.quadraticCurveTo(centerX + 22, centerY - 5, centerX + 18, centerY + 5);
+                    ctx.stroke();
+                    
+                    // 手部
+                    ctx.fillStyle = '#FFE4C4';
+                    ctx.beginPath();
+                    ctx.arc(centerX - 18, centerY + 14, 4, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.beginPath();
+                    ctx.arc(centerX + 18, centerY + 7, 4, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // 脖子
+                    ctx.fillStyle = '#FFE4C4';
+                    ctx.beginPath();
+                    ctx.ellipse(centerX, centerY - 25, 5, 6, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // 头部
+                    const headGradient = ctx.createRadialGradient(centerX - 3, centerY - 38, 2, centerX, centerY - 35, 14);
+                    headGradient.addColorStop(0, '#FFE4C4');
+                    headGradient.addColorStop(1, '#E8C4A0');
+                    
+                    ctx.fillStyle = headGradient;
+                    ctx.beginPath();
+                    ctx.arc(centerX, centerY - 35, 13, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // 面部轮廓
+                    ctx.fillStyle = '#FFE4C4';
+                    ctx.beginPath();
+                    ctx.ellipse(centerX, centerY - 32, 12, 10, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // 眼睛
+                    ctx.fillStyle = '#FFF';
+                    ctx.beginPath();
+                    ctx.ellipse(centerX - 5, centerY - 36, 4, 3, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.beginPath();
+                    ctx.ellipse(centerX + 5, centerY - 36, 4, 3, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // 瞳孔
+                    ctx.fillStyle = '#2C1810';
+                    ctx.beginPath();
+                    ctx.arc(centerX - 5, centerY - 36, 2, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.beginPath();
+                    ctx.arc(centerX + 5, centerY - 36, 2, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // 眼睛高光
+                    ctx.fillStyle = '#FFF';
+                    ctx.beginPath();
+                    ctx.arc(centerX - 4, centerY - 37, 1, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.beginPath();
+                    ctx.arc(centerX + 6, centerY - 37, 1, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // 眉毛
+                    ctx.strokeStyle = '#2C1810';
+                    ctx.lineWidth = 1.5;
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    ctx.moveTo(centerX - 9, centerY - 42);
+                    ctx.quadraticCurveTo(centerX - 5, centerY - 44, centerX - 2, centerY - 42);
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.moveTo(centerX + 2, centerY - 42);
+                    ctx.quadraticCurveTo(centerX + 5, centerY - 44, centerX + 9, centerY - 42);
+                    ctx.stroke();
+                    
+                    // 嘴巴 (微笑)
+                    ctx.strokeStyle = '#C44';
+                    ctx.lineWidth = 1.5;
+                    ctx.beginPath();
+                    ctx.arc(centerX, centerY - 30, 4, 0.2, Math.PI - 0.2);
+                    ctx.stroke();
+                    
+                    // 头发
+                    ctx.fillStyle = '#2C1810';
+                    ctx.beginPath();
+                    ctx.moveTo(centerX - 13, centerY - 35);
+                    ctx.quadraticCurveTo(centerX - 15, centerY - 48, centerX - 8, centerY - 50);
+                    ctx.quadraticCurveTo(centerX, centerY - 52, centerX + 8, centerY - 50);
+                    ctx.quadraticCurveTo(centerX + 15, centerY - 48, centerX + 13, centerY - 35);
+                    ctx.quadraticCurveTo(centerX, centerY - 40, centerX - 13, centerY - 35);
+                    ctx.fill();
+                    
+                    // 刘海
+                    ctx.beginPath();
+                    ctx.moveTo(centerX - 10, centerY - 42);
+                    ctx.quadraticCurveTo(centerX - 5, centerY - 45, centerX, centerY - 42);
+                    ctx.quadraticCurveTo(centerX + 5, centerY - 45, centerX + 10, centerY - 42);
+                    ctx.quadraticCurveTo(centerX + 5, centerY - 38, centerX, centerY - 40);
+                    ctx.quadraticCurveTo(centerX - 5, centerY - 38, centerX - 10, centerY - 42);
+                    ctx.fill();
+                    
+                    // 号码布
+                    ctx.fillStyle = '#FFF';
+                    ctx.fillRect(centerX - 8, centerY - 8, 16, 14);
+                    ctx.strokeStyle = '#333';
+                    ctx.lineWidth = 1;
+                    ctx.strokeRect(centerX - 8, centerY - 8, 16, 14);
+                    
+                    ctx.fillStyle = '#000';
+                    ctx.font = 'bold 10px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(`${i + 1}`, centerX, centerY + 2);
+                }
+            }
+            
+            lightenColor(color, percent) {
+                const num = parseInt(color.replace('#', ''), 16);
+                const amt = Math.round(2.55 * percent);
+                const R = Math.min(255, (num >> 16) + amt);
+                const G = Math.min(255, ((num >> 8) & 0x00FF) + amt);
+                const B = Math.min(255, (num & 0x0000FF) + amt);
+                return '#' + (0x1000000 + R * 0x10000 + G * 0x100 + B).toString(16).slice(1);
+            }
+            
+            darkenColor(color, percent) {
+                const num = parseInt(color.replace('#', ''), 16);
+                const amt = Math.round(2.55 * percent);
+                const R = Math.max(0, (num >> 16) - amt);
+                const G = Math.max(0, ((num >> 8) & 0x00FF) - amt);
+                const B = Math.max(0, (num & 0x0000FF) - amt);
+                return '#' + (0x1000000 + R * 0x10000 + G * 0x100 + B).toString(16).slice(1);
+            }
+            
+            startGame() {
+                // 隐藏菜单
+                document.getElementById('menuOverlay').classList.add('hidden');
+                document.getElementById('resultOverlay').classList.add('hidden');
+                document.getElementById('gameUI').style.display = 'flex';
+                document.getElementById('clickHint').classList.remove('hidden');
+                
+                // 重置游戏状态
+                this.resetGame();
+                this.gameState = 'countdown';
+                this.startCountdown();
+            }
+            
+            resetGame() {
+                // 创建玩家
+                const charConfig = this.characters[this.selectedCharacter];
+                this.player = {
+                    id: 'player',
+                    name: '你',
+                    lane: this.selectedLane,
+                    x: 0,
+                    y: this.lanesY[this.selectedLane],
+                    color: charConfig.color,
+                    speedBonus: charConfig.speedBonus,
+                    staminaDecay: charConfig.staminaDecay,
+                    staminaRecovery: charConfig.staminaRecovery,
+                    isPlayer: true,
+                    finished: false,
+                    finishTime: 0,
+                    animFrame: 0,
+                    legPhase: 0,
+                    armPhase: Math.PI
+                };
+                
+                // 创建AI对手
+                this.aiRunners = [];
+                const aiNames = ['博尔特', '刘翔', '苏炳添'];
+                let laneIndex = 0;
+                
+                for (let i = 0; i < this.laneCount; i++) {
+                    if (i === this.selectedLane) continue;
+                    
+                    const aiCharIndex = laneIndex % this.characters.length;
+                    const aiConfig = this.characters[aiCharIndex];
+                    
+                    this.aiRunners.push({
+                        id: `ai_${laneIndex}`,
+                        name: aiNames[laneIndex % aiNames.length],
+                        lane: i,
+                        x: 0,
+                        y: this.lanesY[i],
+                        color: aiConfig.color,
+                        speedBonus: aiConfig.speedBonus * (0.85 + Math.random() * 0.3),
+                        staminaDecay: aiConfig.staminaDecay,
+                        staminaRecovery: aiConfig.staminaRecovery,
+                        isPlayer: false,
+                        finished: false,
+                        finishTime: 0,
+                        animFrame: 0,
+                        legPhase: Math.random() * Math.PI * 2,
+                        armPhase: Math.random() * Math.PI * 2,
+                        aiStamina: 100,
+                        aiClickTimer: 0,
+                        aiClickInterval: 150 + Math.random() * 100,
+                        aiLastClick: -1
+                    });
+                    
+                    laneIndex++;
+                }
+                
+                this.allRunners = [this.player, ...this.aiRunners];
+                
+                // 重置变量
+                this.stamina = 100;
+                this.clickCount = 0;
+                this.lastClickButton = -1;
+                this.reactionTime = 0;
+                this.hasReaction = false;
+                this.gameStartTime = 0;
+                
+                // 更新UI
+                document.getElementById('staminaBar').style.width = '100%';
+                document.getElementById('staminaBar').classList.remove('low');
+                document.getElementById('timerDisplay').textContent = '0.00s';
+                document.getElementById('distanceDisplay').textContent = '0.0m';
+                document.getElementById('reactionDisplay').textContent = '--';
+            }
+            
+            startCountdown() {
+                this.countdownValue = 3;
+                this.updateCountdownDisplay();
+                
+                const countdown = () => {
+                    if (this.countdownValue > 0) {
+                        this.countdownValue--;
+                        this.updateCountdownDisplay();
+                        this.countdownTimer = setTimeout(countdown, 1000);
+                    } else if (this.countdownValue === 0) {
+                        // "预备"
+                        document.getElementById('countdownLabel').textContent = '预备...';
+                        document.getElementById('countdownText').textContent = '';
+                        this.countdownValue = -1;
+                        // 随机等待时间后发枪
+                        const waitTime = 1000 + Math.random() * 2000;
+                        this.countdownTimer = setTimeout(() => {
+                            this.startRace();
+                        }, waitTime);
+                    }
+                };
+                
+                this.countdownTimer = setTimeout(countdown, 1000);
+            }
+            
+            updateCountdownDisplay() {
+                const text = document.getElementById('countdownText');
+                const label = document.getElementById('countdownLabel');
+                const overlay = document.getElementById('countdownOverlay');
+                
+                overlay.classList.remove('hidden');
+                
+                if (this.countdownValue > 0) {
+                    text.textContent = this.countdownValue;
+                    text.style.animation = 'none';
+                    // 触发重排
+                    void text.offsetWidth;
+                    text.style.animation = 'countdownPulse 1s ease-in-out';
+                    label.textContent = '准备...';
+                }
+            }
+            
+            startRace() {
+                document.getElementById('countdownOverlay').classList.add('hidden');
+                this.gameState = 'running';
+                this.gameStartTime = performance.now();
+                this.reactionStartTime = this.gameStartTime;
+                
+                // 开始游戏循环
+                this.lastFrameTime = this.gameStartTime;
+                this.gameLoop();
+            }
+            
+            handleClick(button) {
+                if (this.gameState === 'countdown') {
+                    // 抢跑
+                    this.falseStart();
+                    return;
+                }
+                
+                if (this.gameState !== 'running' || this.player.finished) {
+                    return;
+                }
+                
+                const currentTime = performance.now();
+                
+                // 记录反应时间
+                if (!this.hasReaction) {
+                    this.reactionTime = (currentTime - this.reactionStartTime) / 1000;
+                    this.hasReaction = true;
+                    document.getElementById('reactionDisplay').textContent = `${this.reactionTime.toFixed(3)}s`;
+                    
+                    // 显示反应时间
+                    const reactionEl = document.getElementById('reactionTime');
+                    reactionEl.textContent = `反应: ${this.reactionTime.toFixed(3)}s`;
+                    reactionEl.classList.add('show');
+                    setTimeout(() => {
+                        reactionEl.classList.remove('show');
+                    }, 2000);
+                }
+                
+                // 检查交替点击
+                if (button === this.lastClickButton && this.lastClickButton !== -1) {
+                    // 连续点击同一边，惩罚
+                    return;
+                }
+                
+                // 计算点击频率
+                if (this.lastClickTime > 0) {
+                    const interval = currentTime - this.lastClickTime;
+                    this.clickFrequency = 1000 / Math.max(interval, 50);
+                }
+                this.lastClickTime = currentTime;
+                
+                // 视觉反馈
+                this.showClickFeedback(button);
+                
+                // 更新点击状态
+                this.lastClickButton = button;
+                this.clickCount++;
+                
+                // 计算移动距离
+                this.movePlayer();
+                
+                // 消耗耐力
+                this.consumeStamina();
+            }
+            
+            showClickFeedback(button) {
+                const leftKey = document.getElementById('leftKey');
+                const rightKey = document.getElementById('rightKey');
+                
+                if (button === 0) {
+                    // 左键
+                    leftKey.classList.add('active');
+                    setTimeout(() => leftKey.classList.remove('active'), 100);
+                } else if (button === 2) {
+                    // 右键
+                    rightKey.classList.add('active');
+                    setTimeout(() => rightKey.classList.remove('active'), 100);
+                }
+            }
+            
+            movePlayer() {
+                if (this.player.finished) return;
+                
+                // 基础速度
+                let baseSpeed = 0.8;
+                
+                // 耐力影响
+                let speedMultiplier = 1;
+                if (this.stamina < this.staminaThreshold) {
+                    speedMultiplier = 0.5 + (this.stamina / this.staminaThreshold) * 0.5;
+                }
+                
+                // 角色加成
+                speedMultiplier *= this.player.speedBonus;
+                
+                // 计算移动距离
+                const moveDistance = baseSpeed * speedMultiplier;
+                
+                this.player.x += moveDistance;
+                this.player.legPhase += 0.5;
+                this.player.armPhase += 0.5;
+                
+                // 检查是否到达终点
+                if (this.player.x >= this.trackLength) {
+                    this.player.x = this.trackLength;
+                    this.player.finished = true;
+                    this.player.finishTime = (performance.now() - this.gameStartTime) / 1000;
+                    this.checkRaceFinished();
+                }
+            }
+            
+            consumeStamina() {
+                // 消耗耐力
+                const decay = 2 * this.player.staminaDecay;
+                this.stamina = Math.max(0, this.stamina - decay);
+                
+                // 更新UI
+                const staminaBar = document.getElementById('staminaBar');
+                staminaBar.style.width = `${(this.stamina / this.maxStamina) * 100}%`;
+                
+                if (this.stamina < this.staminaThreshold) {
+                    staminaBar.classList.add('low');
+                } else {
+                    staminaBar.classList.remove('low');
+                }
+            }
+            
+            falseStart() {
+                this.gameState = 'finished';
+                clearTimeout(this.countdownTimer);
+                
+                document.getElementById('countdownOverlay').classList.add('hidden');
+                document.getElementById('falseStart').classList.add('show');
+                
+                setTimeout(() => {
+                    document.getElementById('falseStart').classList.remove('show');
+                    this.returnToMenu();
+                }, 2000);
+            }
+            
+            updateAI(deltaTime) {
+                this.aiRunners.forEach(ai => {
+                    if (ai.finished) return;
+                    
+                    // AI点击逻辑
+                    ai.aiClickTimer += deltaTime;
+                    
+                    // 根据耐力调整点击频率
+                    let clickInterval = ai.aiClickInterval;
+                    if (ai.aiStamina < 30) {
+                        clickInterval *= 2; // 疲劳时减速
+                    }
+                    
+                    if (ai.aiClickTimer >= clickInterval) {
+                        ai.aiClickTimer = 0;
+                        
+                        // 模拟交替点击
+                        if (ai.aiLastClick === 0) {
+                            ai.aiLastClick = 2;
+                        } else {
+                            ai.aiLastClick = 0;
+                        }
+                        
+                        // 移动
+                        let baseSpeed = 0.7;
+                        let speedMultiplier = 1;
+                        
+                        if (ai.aiStamina < 30) {
+                            speedMultiplier = 0.5 + (ai.aiStamina / 30) * 0.5;
+                        }
+                        
+                        speedMultiplier *= ai.speedBonus;
+                        
+                        ai.x += baseSpeed * speedMultiplier;
+                        ai.legPhase += 0.4;
+                        ai.armPhase += 0.4;
+                        
+                        // 消耗耐力
+                        ai.aiStamina = Math.max(0, ai.aiStamina - 1.5 * ai.staminaDecay);
+                    }
+                    
+                    // 恢复耐力
+                    ai.aiStamina = Math.min(100, ai.aiStamina + 0.3 * ai.staminaRecovery * deltaTime / 16);
+                    
+                    // 检查终点
+                    if (ai.x >= this.trackLength) {
+                        ai.x = this.trackLength;
+                        ai.finished = true;
+                        ai.finishTime = (performance.now() - this.gameStartTime) / 1000;
+                    }
+                });
+            }
+            
+            updateRankings() {
+                // 按距离排序
+                const sorted = [...this.allRunners].sort((a, b) => {
+                    if (a.finished && b.finished) {
+                        return a.finishTime - b.finishTime;
+                    }
+                    if (a.finished) return -1;
+                    if (b.finished) return 1;
+                    return b.x - a.x;
+                });
+                
+                // 更新UI
+                const list = document.getElementById('rankingList');
+                list.innerHTML = '';
+                
+                sorted.forEach((runner, index) => {
+                    const li = document.createElement('li');
+                    li.className = 'ranking-item';
+                    
+                    let rankClass = 'rank-other';
+                    if (index === 0) rankClass = 'rank-1';
+                    else if (index === 1) rankClass = 'rank-2';
+                    else if (index === 2) rankClass = 'rank-3';
+                    
+                    li.innerHTML = `
+                        <div class="rank-position ${rankClass}">${index + 1}</div>
+                        <span class="runner-name ${runner.isPlayer ? 'player' : ''}">${runner.name}</span>
+                        <span class="runner-distance">${runner.finished ? '✓' : runner.x.toFixed(1) + 'm'}</span>
+                    `;
+                    
+                    list.appendChild(li);
+                });
+                
+                // 返回玩家排名
+                return sorted.findIndex(r => r.isPlayer) + 1;
+            }
+            
+            checkRaceFinished() {
+                // 检查玩家是否完成
+                if (this.player.finished) {
+                    this.gameState = 'finished';
+                    this.showResults();
+                }
+            }
+            
+            showResults() {
+                // 等待所有AI完成或延迟显示
+                setTimeout(() => {
+                    const playerRank = this.updateRankings();
+                    const finalTime = this.player.finishTime;
+                    const avgSpeed = this.trackLength / finalTime;
+                    
+                    document.getElementById('finalTime').textContent = `${finalTime.toFixed(3)}s`;
+                    document.getElementById('finalReaction').textContent = this.hasReaction ? `${this.reactionTime.toFixed(3)}s` : '无';
+                    document.getElementById('finalSpeed').textContent = `${avgSpeed.toFixed(2)} m/s`;
+                    
+                    const rankText = ['第1名', '第2名', '第3名', '第4名'];
+                    document.getElementById('finalRank').textContent = rankText[playerRank - 1] || `第${playerRank}名`;
+                    
+                    // 标题根据排名
+                    const title = document.getElementById('resultTitle');
+                    if (playerRank === 1) {
+                        title.textContent = '冠军! 🎉';
+                        title.style.color = '#FFD700';
+                    } else if (playerRank === 2) {
+                        title.textContent = '亚军! 不错!';
+                        title.style.color = '#C0C0C0';
+                    } else if (playerRank === 3) {
+                        title.textContent = '季军! 继续加油!';
+                        title.style.color = '#CD7F32';
+                    } else {
+                        title.textContent = '比赛结束';
+                        title.style.color = '#FF6B6B';
+                    }
+                    
+                    document.getElementById('resultOverlay').classList.remove('hidden');
+                    document.getElementById('clickHint').classList.add('hidden');
+                    
+                }, 500);
+            }
+            
+            returnToMenu() {
+                this.gameState = 'menu';
+                cancelAnimationFrame(this.animationFrame);
+                clearTimeout(this.countdownTimer);
+                
+                document.getElementById('gameUI').style.display = 'none';
+                document.getElementById('resultOverlay').classList.add('hidden');
+                document.getElementById('countdownOverlay').classList.add('hidden');
+                document.getElementById('clickHint').classList.add('hidden');
+                document.getElementById('menuOverlay').classList.remove('hidden');
+                
+                this.renderMenu();
+            }
+            
+            renderMenu() {
+                // 渲染菜单背景
+                this.renderBackground();
+                this.renderTrack();
+            }
+            
+            gameLoop() {
+                if (this.gameState !== 'running' && this.gameState !== 'finished') {
+                    return;
+                }
+                
+                const currentTime = performance.now();
+                const deltaTime = currentTime - this.lastFrameTime;
+                this.lastFrameTime = currentTime;
+                
+                // 更新
+                if (this.gameState === 'running') {
+                    // 更新计时器
+                    const elapsed = (currentTime - this.gameStartTime) / 1000;
+                    document.getElementById('timerDisplay').textContent = `${elapsed.toFixed(2)}s`;
+                    document.getElementById('distanceDisplay').textContent = `${this.player.x.toFixed(1)}m`;
+                    
+                    // 恢复耐力
+                    this.stamina = Math.min(this.maxStamina, this.stamina + 0.5 * this.player.staminaRecovery * deltaTime / 16);
+                    const staminaBar = document.getElementById('staminaBar');
+                    staminaBar.style.width = `${(this.stamina / this.maxStamina) * 100}%`;
+                    
+                    if (this.stamina < this.staminaThreshold) {
+                        staminaBar.classList.add('low');
+                    } else {
+                        staminaBar.classList.remove('low');
+                    }
+                    
+                    // 更新AI
+                    this.updateAI(deltaTime);
+                    
+                    // 更新排名
+                    this.updateRankings();
+                }
+                
+                // 渲染
+                this.render();
+                
+                // 继续循环
+                this.animationFrame = requestAnimationFrame(() => this.gameLoop());
+            }
+            
+            render() {
+                // 清空画布
+                this.ctx.clearRect(0, 0, this.width, this.height);
+                
+                // 背景
+                this.renderBackground();
+                
+                // 跑道
+                this.renderTrack();
+                
+                // 运动员
+                this.renderRunners();
+                
+                // 终点线
+                this.renderFinishLine();
+                
+                // 前景装饰
+                this.renderForeground();
+            }
+            
+            renderBackground() {
+                // 天空渐变
+                const skyGradient = this.ctx.createLinearGradient(0, 0, 0, this.trackStartY);
+                skyGradient.addColorStop(0, '#87CEEB');
+                skyGradient.addColorStop(1, '#E0F6FF');
+                this.ctx.fillStyle = skyGradient;
+                this.ctx.fillRect(0, 0, this.width, this.trackStartY);
+                
+                // 太阳
+                this.ctx.fillStyle = '#FFD700';
+                this.ctx.beginPath();
+                this.ctx.arc(this.width - 100, 80, 40, 0, Math.PI * 2);
+                this.ctx.fill();
+                
+                // 光晕
+                const sunGlow = this.ctx.createRadialGradient(this.width - 100, 80, 40, this.width - 100, 80, 80);
+                sunGlow.addColorStop(0, 'rgba(255, 215, 0, 0.3)');
+                sunGlow.addColorStop(1, 'rgba(255, 215, 0, 0)');
+                this.ctx.fillStyle = sunGlow;
+                this.ctx.beginPath();
+                this.ctx.arc(this.width - 100, 80, 80, 0, Math.PI * 2);
+                this.ctx.fill();
+                
+                // 云朵 (动画)
+                this.clouds.forEach(cloud => {
+                    cloud.x += cloud.speed;
+                    if (cloud.x > this.width + 100) {
+                        cloud.x = -100;
+                    }
+                    
+                    this.ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+                    this.drawCloud(cloud.x, cloud.y, cloud.size);
+                });
+                
+                // 树木
+                this.trees.forEach(tree => {
+                    this.drawTree(tree.x, tree.y, tree.width, tree.height);
+                });
+            }
+            
+            drawCloud(x, y, size) {
+                this.ctx.beginPath();
+                this.ctx.arc(x, y, size * 0.5, 0, Math.PI * 2);
+                this.ctx.arc(x + size * 0.4, y - size * 0.2, size * 0.4, 0, Math.PI * 2);
+                this.ctx.arc(x + size * 0.8, y, size * 0.5, 0, Math.PI * 2);
+                this.ctx.arc(x + size * 0.4, y + size * 0.1, size * 0.35, 0, Math.PI * 2);
+                this.ctx.fill();
+            }
+            
+            drawTree(x, y, width, height) {
+                // 树干
+                this.ctx.fillStyle = '#8B4513';
+                this.ctx.fillRect(x - width * 0.15, y, width * 0.3, height * 0.3);
+                
+                // 树冠
+                this.ctx.fillStyle = '#228B22';
+                this.ctx.beginPath();
+                this.ctx.moveTo(x, y - height * 0.7);
+                this.ctx.lineTo(x - width * 0.5, y);
+                this.ctx.lineTo(x + width * 0.5, y);
+                this.ctx.closePath();
+                this.ctx.fill();
+                
+                // 第二层树冠
+                this.ctx.beginPath();
+                this.ctx.moveTo(x, y - height * 0.5);
+                this.ctx.lineTo(x - width * 0.4, y - height * 0.1);
+                this.ctx.lineTo(x + width * 0.4, y - height * 0.1);
+                this.ctx.closePath();
+                this.ctx.fill();
+            }
+            
+            renderTrack() {
+                // 跑道背景
+                const trackGradient = this.ctx.createLinearGradient(0, this.trackStartY, 0, this.trackEndY);
+                trackGradient.addColorStop(0, '#D2691E');
+                trackGradient.addColorStop(0.5, '#CD853F');
+                trackGradient.addColorStop(1, '#D2691E');
+                this.ctx.fillStyle = trackGradient;
+                this.ctx.fillRect(0, this.trackStartY, this.width, this.trackEndY - this.trackStartY);
+                
+                // 跑道纹理
+                this.ctx.strokeStyle = 'rgba(160, 82, 45, 0.3)';
+                this.ctx.lineWidth = 1;
+                for (let i = 0; i < this.width; i += 20) {
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(i, this.trackStartY);
+                    this.ctx.lineTo(i, this.trackEndY);
+                    this.ctx.stroke();
+                }
+                
+                // 跑道分隔线
+                this.ctx.strokeStyle = '#FFF';
+                this.ctx.lineWidth = 2;
+                this.ctx.setLineDash([20, 10]);
+                
+                for (let i = 0; i <= this.laneCount; i++) {
+                    const y = this.trackStartY + i * this.laneHeight;
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(0, y);
+                    this.ctx.lineTo(this.width, y);
+                    this.ctx.stroke();
+                }
+                
+                this.ctx.setLineDash([]);
+                
+                // 起跑线
+                this.ctx.fillStyle = '#FFF';
+                this.ctx.fillRect(50, this.trackStartY - 5, 5, this.trackEndY - this.trackStartY + 10);
+                
+                // 起跑线标记
+                this.ctx.fillStyle = '#FFF';
+                this.ctx.font = 'bold 14px Arial';
+                this.ctx.textAlign = 'center';
+                for (let i = 0; i < this.laneCount; i++) {
+                    this.ctx.fillText(`${i + 1}道`, 30, this.lanesY[i] + 5);
+                }
+            }
+            
+            renderFinishLine() {
+                const finishX = 50 + this.trackLength * this.pixelsPerMeter;
+                
+                // 终点线 (黑白格)
+                const squareSize = 10;
+                const trackHeight = this.trackEndY - this.trackStartY;
+                
+                for (let y = this.trackStartY; y < this.trackEndY; y += squareSize) {
+                    for (let x = finishX; x < finishX + squareSize * 2; x += squareSize) {
+                        const isBlack = ((Math.floor((y - this.trackStartY) / squareSize) + Math.floor((x - finishX) / squareSize)) % 2 === 0);
+                        this.ctx.fillStyle = isBlack ? '#000' : '#FFF';
+                        this.ctx.fillRect(x, y, squareSize, squareSize);
+                    }
+                }
+                
+                // 终点标记
+                this.ctx.fillStyle = '#FFD700';
+                this.ctx.font = 'bold 20px Arial';
+                this.ctx.textAlign = 'center';
+                this.ctx.fillText('🏁 终点', finishX + 50, this.trackStartY - 20);
+                
+                // 终点旗帜
+                const time = performance.now() / 1000;
+                this.flags.forEach(flag => {
+                    const flagX = finishX + 30;
+                    const flagY = this.lanesY[flag.lane] - 40;
+                    const wave = Math.sin(time * 3 + flag.waveOffset) * 5;
+                    
+                    // 旗杆
+                    this.ctx.strokeStyle = '#8B4513';
+                    this.ctx.lineWidth = 3;
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(flagX, flagY - 30);
+                    this.ctx.lineTo(flagX, flagY + 30);
+                    this.ctx.stroke();
+                    
+                    // 旗帜
+                    this.ctx.fillStyle = '#FF0000';
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(flagX, flagY - 30);
+                    this.ctx.lineTo(flagX + 25 + wave, flagY - 20);
+                    this.ctx.lineTo(flagX, flagY - 10);
+                    this.ctx.closePath();
+                    this.ctx.fill();
+                });
+            }
+            
+            renderRunners() {
+                const time = performance.now() / 1000;
+                
+                this.allRunners.forEach(runner => {
+                    const screenX = 50 + runner.x * this.pixelsPerMeter;
+                    const screenY = runner.y;
+                    
+                    this.drawRunner(screenX, screenY, runner, time);
+                });
+            }
+            
+            drawRunner(x, y, runner, time) {
+                const ctx = this.ctx;
+                const color = runner.color;
+                const isPlayer = runner.isPlayer;
+                
+                // 奔跑动画
+                let legPhase = runner.legPhase;
+                let armPhase = runner.armPhase;
+                
+                // 如果没有移动，使用慢动作
+                if (runner.isPlayer && this.gameState === 'running') {
+                    const elapsedSinceClick = performance.now() - this.lastClickTime;
+                    if (elapsedSinceClick > 500) {
+                        // 超过0.5秒没点击，慢动作
+                        const slowFactor = Math.max(0.1, 1 - elapsedSinceClick / 1000);
+                        legPhase = time * 3 * slowFactor;
+                        armPhase = legPhase + Math.PI;
+                    }
+                }
+                
+                ctx.save();
+                ctx.translate(x, y);
+                
+                // 阴影
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+                ctx.beginPath();
+                ctx.ellipse(0, 20, 15, 5, 0, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // 腿部
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 6;
+                ctx.lineCap = 'round';
+                
+                // 左腿
+                const leftLegAngle = Math.sin(legPhase) * 0.6;
+                ctx.beginPath();
+                ctx.moveTo(-5, 10);
+                ctx.lineTo(-5 + Math.sin(leftLegAngle) * 15, 30);
+                ctx.stroke();
+                
+                // 右腿
+                const rightLegAngle = Math.sin(legPhase + Math.PI) * 0.6;
+                ctx.beginPath();
+                ctx.moveTo(5, 10);
+                ctx.lineTo(5 + Math.sin(rightLegAngle) * 15, 30);
+                ctx.stroke();
+                
+                // 身体
+                ctx.fillStyle = color;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, 12, 18, 0, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // 手臂
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 5;
+                
+                // 左臂
+                const leftArmAngle = Math.sin(armPhase) * 0.8;
+                ctx.beginPath();
+                ctx.moveTo(-10, -5);
+                ctx.lineTo(-10 + Math.sin(leftArmAngle) * 12, 8);
+                ctx.stroke();
+                
+                // 右臂
+                const rightArmAngle = Math.sin(armPhase + Math.PI) * 0.8;
+                ctx.beginPath();
+                ctx.moveTo(10, -5);
+                ctx.lineTo(10 + Math.sin(rightArmAngle) * 12, 8);
+                ctx.stroke();
+                
+                // 头部
+                ctx.fillStyle = '#FFE4C4';
+                ctx.beginPath();
+                ctx.arc(0, -25, 12, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // 头发
+                ctx.fillStyle = '#2C1810';
+                ctx.beginPath();
+                ctx.arc(0, -30, 10, Math.PI, 0);
+                ctx.fill();
+                
+                // 眼睛
+                ctx.fillStyle = '#000';
+                ctx.beginPath();
+                ctx.arc(-4, -26, 2, 0, Math.PI * 2);
+                ctx.arc(4, -26, 2, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // 名字标签 (玩家)
+                if (isPlayer) {
+                    ctx.fillStyle = '#00FF88';
+                    ctx.font = 'bold 12px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('你', 0, -45);
+                    
+                    // 玩家光环
+                    ctx.strokeStyle = 'rgba(0, 255, 136, 0.5)';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 25, 0, Math.PI * 2);
+                    ctx.stroke();
+                } else {
+                    ctx.fillStyle = '#FFF';
+                    ctx.font = 'bold 12px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(runner.name, 0, -45);
+                }
+                
+                // 号码布
+                ctx.fillStyle = '#FFF';
+                ctx.fillRect(-8, -8, 16, 12);
+                ctx.fillStyle = '#000';
+                ctx.font = 'bold 10px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(`${runner.lane + 1}`, 0, 2);
+                
+                ctx.restore();
+            }
+            
+            renderForeground() {
+                // 草地底部
+                const grassGradient = this.ctx.createLinearGradient(0, this.trackEndY, 0, this.height);
+                grassGradient.addColorStop(0, '#228B22');
+                grassGradient.addColorStop(1, '#1E7B1E');
+                this.ctx.fillStyle = grassGradient;
+                this.ctx.fillRect(0, this.trackEndY, this.width, this.height - this.trackEndY);
+                
+                // 草地纹理
+                this.ctx.strokeStyle = 'rgba(34, 139, 34, 0.5)';
+                this.ctx.lineWidth = 2;
+                for (let i = 0; i < 50; i++) {
+                    const x = Math.random() * this.width;
+                    const y = this.trackEndY + Math.random() * 30;
+                    const height = 5 + Math.random() * 10;
+                    
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(x, y);
+                    this.ctx.lineTo(x, y - height);
+                    this.ctx.stroke();
+                }
+            }
+        }
+        
+        // 初始化游戏
+        const game = new SprintGame();
+    </script>
+</body>
+</html>
